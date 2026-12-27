@@ -26,6 +26,7 @@
 #include "Environment/Bubbles.h"
 #include "Environment/Fish.h"
 #include "Environment/Currents.h"
+#include "Objects/Submarine.h"
 
 // --------------------------------------------------
 // Global camera and mouse state
@@ -579,6 +580,7 @@ int main(int argc, char* argv[])
                 Rocks rocks;
                 Cliff cliff;
                 Seaweed seaweed;
+                Submarine submarine;
 
                 // --------------------------------------------------
                 // Projection settings
@@ -722,6 +724,13 @@ int main(int argc, char* argv[])
                     // --------------------------------------------------
 
                     rocks.draw(
+                        modelProgram,
+                        viewMatrix,
+                        projectionMatrix,
+                        cameraPosition
+                    );
+
+                    submarine.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
