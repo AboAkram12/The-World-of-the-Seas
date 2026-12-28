@@ -7,6 +7,7 @@
 #include <random>
 #include <vector>
 #include <algorithm>
+#include <utility>
 
 namespace
 {
@@ -16,12 +17,12 @@ namespace
     {
         {-28.0f, -45.0f, -350.0f},
         {-15.0f, -45.0f, -250.0f},
-        {  5.0f, -45.0f, -180.0f},
-        { 25.0f, -45.0f, -100.0f},
-        {-30.0f, -45.0f,  -50.0f},
-        { 15.0f, -45.0f,   10.0f},
-        {  -15.64f, -1.0f, -26.06f},
-        {  16.06f, -1.0f, -23.28f}
+        {5.0f, -45.0f, -180.0f},
+        {25.0f, -45.0f, -100.0f},
+        {-30.0f, -45.0f, -50.0f},
+        {15.0f, -45.0f, 10.0f},
+        {-15.64f, -1.0f, -26.06f},
+        {16.06f, -1.0f, -23.28f}
     };
 
     glm::vec3 randomBubblePosition(std::mt19937& rng)
@@ -39,8 +40,7 @@ namespace
                 static_cast<int>(bubbleSources.size()) - 1
             );
 
-            glm::vec3 source =
-                bubbleSources[sourceDist(rng)];
+            glm::vec3 source = bubbleSources[sourceDist(rng)];
 
             return glm::vec3(
                 source.x + offsetDist(rng),
@@ -73,12 +73,14 @@ std::unique_ptr<TexturedModel> Bubbles::createSphere()
     constexpr int rings = 12;
     constexpr int segments = 16;
 
-    auto addTriangle = [&](const glm::vec3& a,
-                           const glm::vec3& b,
-                           const glm::vec3& c,
-                           const glm::vec2& ua,
-                           const glm::vec2& ub,
-                           const glm::vec2& uc)
+    auto addTriangle = [&](
+        const glm::vec3& a,
+        const glm::vec3& b,
+        const glm::vec3& c,
+        const glm::vec2& ua,
+        const glm::vec2& ub,
+        const glm::vec2& uc
+    )
     {
         positions.push_back(a);
         positions.push_back(b);
@@ -146,7 +148,7 @@ void Bubbles::generate()
 {
     std::mt19937 rng(5000);
 
-    std::uniform_real_distribution<float> radiusDist(0.08f, 0.92f);
+    std::uniform_real_distribution<float> radiusDist(0.08f, 0.8f);
     std::uniform_real_distribution<float> speedDist(1.5f, 4.0f);
     std::uniform_real_distribution<float> phaseDist(0.0f, 2.0f * PI);
     std::uniform_real_distribution<float> driftDist(0.3f, 1.0f);
@@ -188,6 +190,7 @@ void Bubbles::update(float deltaTime)
         if (bubble.position.y > 18.0f)
         {
             bubble.position = randomBubblePosition(rng);
+            bubble.initialY = bubble.position.y;
         }
 
         bubble.position.x = glm::clamp(
@@ -217,17 +220,22 @@ void Bubbles::draw(
 
     glUniformMatrix4fv(
         glGetUniformLocation(shaderProgram, "view"),
-        1, GL_FALSE, &view[0][0]
+        1,
+        GL_FALSE,
+        &view[0][0]
     );
 
     glUniformMatrix4fv(
         glGetUniformLocation(shaderProgram, "perspective"),
-        1, GL_FALSE, &projection[0][0]
+        1,
+        GL_FALSE,
+        &projection[0][0]
     );
 
     glUniform3fv(
         glGetUniformLocation(shaderProgram, "cameraPos"),
-        1, &cameraPosition[0]
+        1,
+        &cameraPosition[0]
     );
 
     uniform1i("useObjectColor", GL_TRUE);
@@ -243,16 +251,36 @@ void Bubbles::draw(
 
     glDepthMask(GL_FALSE);
 
-    glUniform4f(
-        glGetUniformLocation(shaderProgram, "objectColor"),
-        0.55f,
-        0.90f,
-        1.0f,
-        0.38f
-    );
+    GLint objectColorLocation =
+        glGetUniformLocation(shaderProgram, "objectColor");
+
+    GLint modelLocation =
+        glGetUniformLocation(shaderProgram, "model");
 
     for (const auto& bubble : bubbles)
     {
+        float fadeIn = glm::clamp(
+            (bubble.position.y - bubble.initialY) / 8.0f,
+            0.0f,
+            1.0f
+        );
+
+        float fadeOut = glm::clamp(
+            (18.0f - bubble.position.y) / 8.0f,
+            1.0f,
+            1.0f
+        );
+
+        float alpha = 0.38f * fadeIn * fadeOut;
+
+        glUniform4f(
+            objectColorLocation,
+            0.55f,
+            0.90f,
+            1.0f,
+            alpha
+        );
+
         glm::mat4 model = glm::translate(
             glm::mat4(1.0f),
             bubble.position
@@ -269,8 +297,10 @@ void Bubbles::draw(
         );
 
         glUniformMatrix4fv(
-            glGetUniformLocation(shaderProgram, "model"),
-            1, GL_FALSE, &model[0][0]
+            modelLocation,
+            1,
+            GL_FALSE,
+            &model[0][0]
         );
 
         bubbleModel->draw();
