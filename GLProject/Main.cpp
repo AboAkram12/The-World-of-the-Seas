@@ -26,6 +26,7 @@
 #include "Environment/Bubbles.h"
 #include "Environment/Fish.h"
 #include "Environment/Currents.h"
+#include "MarineLab/MarineLab.h"
 
 // --------------------------------------------------
 // Global camera and mouse state
@@ -579,6 +580,8 @@ int main(int argc, char* argv[])
                 Rocks rocks;
                 Cliff cliff;
                 Seaweed seaweed;
+                MarineLab marineLab;
+                marineLab.build(0.0f);
 
                 // --------------------------------------------------
                 // Projection settings
@@ -729,6 +732,11 @@ int main(int argc, char* argv[])
                     );
 
                     // Update
+                    glUseProgram(modelProgram);
+                    glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, &viewMatrix[0][0]);
+                    glUniformMatrix4fv(glGetUniformLocation(modelProgram, "perspective"), 1, GL_FALSE, &projectionMatrix[0][0]);
+                    marineLab.draw(modelProgram);
+
                     fish.update(deltaTime);
                     currents.update(deltaTime);
                     bubbles.update(deltaTime);
