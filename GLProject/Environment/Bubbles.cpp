@@ -100,7 +100,7 @@ std::unique_ptr<TexturedModel> Bubbles::createSphere()
 
 void Bubbles::generate()
 {
-    std::mt19937 rng(2027);
+    std::mt19937 rng(5000);
 
     std::uniform_real_distribution<float> xDist(-38.0f, 38.0f);
     std::uniform_real_distribution<float> zDist(-430.0f, 35.0f);
@@ -223,7 +223,7 @@ void Bubbles::draw(
     for (const auto& bubble : bubbles)
     {
         glm::mat4 model = glm::translate(
-            glm::mat4(1.0f),
+            glm::mat4(4.0f),
             bubble.position
         );
 

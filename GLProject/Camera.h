@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <glm/glm.hpp>
@@ -15,28 +14,23 @@ private:
     float yaw;
     float pitch;
     float baseHeight;
+    float verticalMovementOffset;
 
-    // Three lane system
     int currentLane;
     float targetX;
     float laneChangeSpeed;
 
-    // Camera height
     const float cameraHeight = 1.5f;
 
-    // Road boundaries
     const float minRoadZ = -499.0f;
     const float maxRoadZ = 499.0f;
 
-    // Jump settings
     const float jumpDuration = 0.75f;
     const float jumpHeight = 1.5f;
 
-    // Slide settings
     const float slideDuration = 0.8f;
     const float slideHeight = 0.65f;
 
-    // Action states
     bool jumping;
     bool sliding;
 
@@ -44,25 +38,19 @@ private:
     float slideTimer;
 
     void updateCameraDirection();
-    
     void updateGroundHeight();
+
 public:
     Camera();
 
     glm::mat4 getViewMatrix();
 
-    // Forward movement
     void moveForwardDistance(float distance);
-
-    // Lane movement
     void moveRight(float deltaTime);
     void moveLeft(float deltaTime);
-
-    // Vertical movement
     void moveUp(float deltaTime);
     void moveDown(float deltaTime);
 
-    // Camera rotation
     void rotate(float xOffset, float yOffset);
 
     void lookUp(float deltaTime);
@@ -70,12 +58,10 @@ public:
     void lookLeft(float deltaTime);
     void lookRight(float deltaTime);
 
-    // Lane switching
     void switchLaneLeft();
     void switchLaneRight();
     void updateLaneMovement(float deltaTime);
 
-    // Jump and slide
     void startJump();
     void startSlide();
     void updateActionMovement(float deltaTime);
@@ -83,6 +69,5 @@ public:
     bool isJumping();
     bool isSliding();
 
-    // Get camera position
     glm::vec3 getPosition();
 };

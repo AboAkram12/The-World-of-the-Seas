@@ -28,20 +28,12 @@
 #include "Environment/Currents.h"
 #include "MarineLab/MarineLab.h"
 
-// --------------------------------------------------
-// Global camera and mouse state
-// --------------------------------------------------
-
 Camera camera;
 
 bool firstMouse = true;
 
 double lastMouseX = WINDOW_WIDTH / 2.0;
 double lastMouseY = WINDOW_HEIGHT / 2.0;
-
-// --------------------------------------------------
-// Window resize callback
-// --------------------------------------------------
 
 void windowResizeCallback(
     GLFWwindow* window,
@@ -51,10 +43,6 @@ void windowResizeCallback(
 {
     glViewport(0, 0, width, height);
 }
-
-// --------------------------------------------------
-// Mouse camera control
-// --------------------------------------------------
 
 void mouseCallback(
     GLFWwindow* window,
@@ -83,10 +71,6 @@ void mouseCallback(
     camera.rotate(xOffset, yOffset);
 }
 
-// --------------------------------------------------
-// Keyboard camera control
-// --------------------------------------------------
-
 void processInput(
     GLFWwindow* window,
     float deltaTime
@@ -114,11 +98,13 @@ void processInput(
 
     if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         camera.lookDown(deltaTime);
-}
 
-// --------------------------------------------------
-// Check actual fragment shader file
-// --------------------------------------------------
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+        camera.moveUp(deltaTime);
+
+    if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
+        camera.moveDown(deltaTime);
+}
 
 void checkFragmentShaderFile()
 {
@@ -165,13 +151,8 @@ void checkFragmentShaderFile()
         << "--- END CHECK ---\n\n";
 }
 
-// --------------------------------------------------
-// MAIN
-// --------------------------------------------------
-
 int main(int argc, char* argv[])
 {
-    // Set working directory to executable directory.
 
     if (argc > 0)
     {
@@ -198,10 +179,6 @@ int main(int argc, char* argv[])
         << std::endl;
 
     checkFragmentShaderFile();
-
-    // --------------------------------------------------
-    // Initialize GLFW
-    // --------------------------------------------------
 
     if (!glfwInit())
     {
@@ -269,10 +246,6 @@ int main(int argc, char* argv[])
         GLFW_CURSOR_DISABLED
     );
 
-    // --------------------------------------------------
-    // Initialize GLAD
-    // --------------------------------------------------
-
     if (!gladLoadGLLoader(
         (GLADloadproc)glfwGetProcAddress
     ))
@@ -286,10 +259,6 @@ int main(int argc, char* argv[])
 
         return -1;
     }
-
-    // --------------------------------------------------
-    // OpenGL settings
-    // --------------------------------------------------
 
     int framebufferWidth = WINDOW_WIDTH;
     int framebufferHeight = WINDOW_HEIGHT;
@@ -319,23 +288,12 @@ int main(int argc, char* argv[])
         1.0f
     );
 
-    // --------------------------------------------------
-    // OpenGL objects scope
-    // --------------------------------------------------
-
     {
-        // --------------------------------------------------
-        // Load Skybox shader
-        // --------------------------------------------------
 
         ShaderProgram skyboxShader(
             "Shaders/skybox.vert",
             "Shaders/skybox.frag"
         );
-
-        // --------------------------------------------------
-        // Load Model shader
-        // --------------------------------------------------
 
         ShaderProgram modelShader(
             "Shaders/Shader.vert",
@@ -356,9 +314,6 @@ int main(int argc, char* argv[])
         }
         else
         {
-            // --------------------------------------------------
-            // Cubemap images
-            // --------------------------------------------------
 
             std::vector<std::string> skyboxFaces =
             {
@@ -397,39 +352,22 @@ int main(int argc, char* argv[])
 
             if (allImagesFound)
             {
-                // --------------------------------------------------
-                // Create Skybox
-                // --------------------------------------------------
 
                 Skybox skybox(
                     skyboxFaces,
                     skyboxShader.getProgram()
                 );
 
-                // --------------------------------------------------
-                // Create Terrain
-                // --------------------------------------------------
-
                 Terrain terrain;
 
                 GLuint modelProgram =
                     modelShader.getProgram();
 
-                // --------------------------------------------------
-                // Create new underwater effects
-                // --------------------------------------------------
-
                 Currents currents;
                 Fish fish;
                 Bubbles bubbles;
 
-                // --------------------------------------------------
-                // Global lighting setup
-                // --------------------------------------------------
-
                 glUseProgram(modelProgram);
-
-                // Directional light
 
                 glUniform4f(
                     glGetUniformLocation(
@@ -463,8 +401,6 @@ int main(int argc, char* argv[])
                     -0.35f, -1.0f, -0.25f
                 );
 
-                // Second light near the cliff
-
                 glUniform4f(
                     glGetUniformLocation(
                         modelProgram,
@@ -497,8 +433,6 @@ int main(int argc, char* argv[])
                     0.0f, 20.0f, -25.0f
                 );
 
-                // Default material values
-
                 glUniform4f(
                     glGetUniformLocation(
                         modelProgram,
@@ -530,8 +464,6 @@ int main(int argc, char* argv[])
                     ),
                     24.0f
                 );
-
-                // Default shader switches
 
                 glUniform1i(
                     glGetUniformLocation(
@@ -573,19 +505,11 @@ int main(int argc, char* argv[])
                     GL_FALSE
                 );
 
-                // --------------------------------------------------
-                // Create scene objects
-                // --------------------------------------------------
-
                 Rocks rocks;
                 Cliff cliff;
                 Seaweed seaweed;
                 MarineLab marineLab;
-                marineLab.build(0.0f);
-
-                // --------------------------------------------------
-                // Projection settings
-                // --------------------------------------------------
+                marineLab.build(-1.0f);
 
                 const float fieldOfView =
                     glm::radians(45.0f);
@@ -605,10 +529,6 @@ int main(int argc, char* argv[])
                         farPlane
                     );
                 }
-
-                // --------------------------------------------------
-                // Main render loop
-                // --------------------------------------------------
 
                 double lastFrameTime = glfwGetTime();
 
@@ -639,8 +559,6 @@ int main(int argc, char* argv[])
                     camera.updateActionMovement(
                         deltaTime
                     );
-
-                    // Update viewport and projection
 
                     glfwGetFramebufferSize(
                         window,
@@ -674,33 +592,21 @@ int main(int argc, char* argv[])
                         continue;
                     }
 
-                    // Camera view matrix
-
                     glm::mat4 viewMatrix =
                         camera.getViewMatrix();
 
                     glm::vec3 cameraPosition =
                         camera.getPosition();
 
-                    // Clear screen
-
                     glClear(
                         GL_COLOR_BUFFER_BIT |
                         GL_DEPTH_BUFFER_BIT
                     );
 
-                    // --------------------------------------------------
-                    // Draw skybox
-                    // --------------------------------------------------
-
                     skybox.draw(
                         viewMatrix,
                         projectionMatrix
                     );
-
-                    // --------------------------------------------------
-                    // Draw terrain
-                    // --------------------------------------------------
 
                     terrain.draw(
                         modelProgram,
@@ -709,10 +615,6 @@ int main(int argc, char* argv[])
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw cliff
-                    // --------------------------------------------------
-
                     cliff.draw(
                         modelProgram,
                         viewMatrix,
@@ -720,18 +622,12 @@ int main(int argc, char* argv[])
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw rocks
-                    // --------------------------------------------------
-
                     rocks.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
                         cameraPosition
                     );
-
-                    // Update
                     glUseProgram(modelProgram);
                     glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, &viewMatrix[0][0]);
                     glUniformMatrix4fv(glGetUniformLocation(modelProgram, "perspective"), 1, GL_FALSE, &projectionMatrix[0][0]);
@@ -741,21 +637,12 @@ int main(int argc, char* argv[])
                     currents.update(deltaTime);
                     bubbles.update(deltaTime);
 
-
-                    // --------------------------------------------------
-                    // Draw seaweed
-                    // --------------------------------------------------
-
                     seaweed.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
                         cameraPosition
                     );
-
-                    // --------------------------------------------------
-                    // Draw underwater currents
-                    // --------------------------------------------------
 
                     currents.draw(
                         modelProgram,
@@ -764,10 +651,6 @@ int main(int argc, char* argv[])
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw fish
-                    // --------------------------------------------------
-
                     fish.draw(
                         modelProgram,
                         viewMatrix,
@@ -775,20 +658,12 @@ int main(int argc, char* argv[])
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw bubbles
-                    // --------------------------------------------------
-
                     bubbles.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
                         cameraPosition
                     );
-
-                    // --------------------------------------------------
-                    // End frame
-                    // --------------------------------------------------
 
                     glfwSwapBuffers(window);
                 }
@@ -801,10 +676,6 @@ int main(int argc, char* argv[])
             }
         }
     }
-
-    // --------------------------------------------------
-    // Shutdown
-    // --------------------------------------------------
 
     glfwDestroyWindow(window);
 

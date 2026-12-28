@@ -1,4 +1,3 @@
-
 #include "Camera.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -17,40 +16,34 @@ static float getGroundHeight(float x, float z)
 
 void Camera::updateGroundHeight()
 {
-    // Preserve current jump or slide offset.
     float verticalOffset = position.y - baseHeight;
 
-    // Keep the camera 1.5 units above the terrain.
     baseHeight =
         getGroundHeight(position.x, position.z)
-        + cameraHeight;
+        + 5.0f;
 
     position.y = baseHeight + verticalOffset;
 }
-// ------------------------------------
-// Constructor
-// ------------------------------------
 
 Camera::Camera()
 {
     position = glm::vec3(
         0.0f,
-        getGroundHeight(0.0f, 5.0f) + cameraHeight,
+        getGroundHeight(0.0f, 5.0f) + 5.0f,
         5.0f
     );
 
     baseHeight = position.y;
+    verticalMovementOffset = 0.0f;
+
     front = glm::vec3(0.0f, 0.0f, -1.0f);
     up = glm::vec3(0.0f, 1.0f, 0.0f);
 
     movementSpeed = 5.0f;
 
-    // Initial camera direction
     yaw = -90.0f;
     pitch = 0.0f;
 
-
-    // Jump and slide states
     jumping = false;
     sliding = false;
 
@@ -59,10 +52,6 @@ Camera::Camera()
 
     updateCameraDirection();
 }
-
-// ------------------------------------
-// Update camera direction
-// ------------------------------------
 
 void Camera::updateCameraDirection()
 {
@@ -81,10 +70,6 @@ void Camera::updateCameraDirection()
     front = glm::normalize(direction);
 }
 
-// ------------------------------------
-// Camera rotation
-// ------------------------------------
-
 void Camera::rotate(float xOffset, float yOffset)
 {
     float sensitivity = 0.08f;
@@ -92,24 +77,18 @@ void Camera::rotate(float xOffset, float yOffset)
     yaw += xOffset * sensitivity;
     pitch += yOffset * sensitivity;
 
-    // Prevent camera flipping
     pitch = glm::clamp(pitch, -89.0f, 89.0f);
 
     updateCameraDirection();
 }
 
-// ------------------------------------
-// Forward and backward movement
-// ------------------------------------
 void Camera::moveForwardDistance(float distance)
 {
-    // Ignore the vertical component of the viewing direction.
     glm::vec3 horizontalFront =
         glm::normalize(glm::vec3(front.x, 0.0f, front.z));
 
     glm::vec3 nextPosition = position + horizontalFront * distance;
 
-    // Keep the player inside the terrain and away from the cliff edge.
     nextPosition.x = glm::clamp(nextPosition.x, -49.0f, 49.0f);
     nextPosition.z = glm::clamp(nextPosition.z, -36.5f, 49.0f);
 
@@ -151,9 +130,19 @@ void Camera::moveLeft(float deltaTime)
     updateGroundHeight();
 }
 
-// ------------------------------------
-// Look controls
-// ------------------------------------
+void Camera::moveUp(float deltaTime)
+{
+    verticalMovementOffset += movementSpeed * deltaTime;
+    verticalMovementOffset = glm::clamp(verticalMovementOffset, -4.0f, 20.0f);
+    position.y = baseHeight + verticalMovementOffset;
+}
+
+void Camera::moveDown(float deltaTime)
+{
+    verticalMovementOffset -= movementSpeed * deltaTime;
+    verticalMovementOffset = glm::clamp(verticalMovementOffset, -4.0f, 20.0f);
+    position.y = baseHeight + verticalMovementOffset;
+}
 
 void Camera::lookUp(float deltaTime)
 {
@@ -175,10 +164,6 @@ void Camera::lookRight(float deltaTime)
     rotate(60.0f * deltaTime, 0.0f);
 }
 
-// ------------------------------------
-// Lane functions (no longer needed)
-// ------------------------------------
-
 void Camera::switchLaneLeft()
 {
 }
@@ -191,10 +176,6 @@ void Camera::updateLaneMovement(float deltaTime)
 {
 }
 
-// ------------------------------------
-// Start jump
-// ------------------------------------
-
 void Camera::startJump()
 {
     if (jumping || sliding)
@@ -203,10 +184,6 @@ void Camera::startJump()
     jumping = true;
     jumpTimer = 0.0f;
 }
-
-// ------------------------------------
-// Start slide
-// ------------------------------------
 
 void Camera::startSlide()
 {
@@ -217,13 +194,9 @@ void Camera::startSlide()
     slideTimer = 0.0f;
 }
 
-// ------------------------------------
-// Update jump and slide
-// ------------------------------------
-
 void Camera::updateActionMovement(float deltaTime)
 {
-    float verticalOffset = 0.0f;
+    float actionOffset = 0.0f;
 
     if (jumping)
     {
@@ -238,7 +211,7 @@ void Camera::updateActionMovement(float deltaTime)
         }
         else
         {
-            verticalOffset =
+            actionOffset =
                 4.0f * jumpHeight * t * (1.0f - t);
         }
     }
@@ -258,16 +231,12 @@ void Camera::updateActionMovement(float deltaTime)
             float slideAmount =
                 std::sin(glm::pi<float>() * t);
 
-            verticalOffset = -slideHeight * slideAmount;
+            actionOffset = -slideHeight * slideAmount;
         }
     }
 
-    position.y = baseHeight + verticalOffset;
+    position.y = baseHeight + verticalMovementOffset + actionOffset;
 }
-
-// ------------------------------------
-// Action state getters
-// ------------------------------------
 
 bool Camera::isJumping()
 {
@@ -279,10 +248,6 @@ bool Camera::isSliding()
     return sliding;
 }
 
-// ------------------------------------
-// View matrix
-// ------------------------------------
-
 glm::mat4 Camera::getViewMatrix()
 {
     return glm::lookAt(
@@ -291,10 +256,6 @@ glm::mat4 Camera::getViewMatrix()
         up
     );
 }
-
-// ------------------------------------
-// Camera position
-// ------------------------------------
 
 glm::vec3 Camera::getPosition()
 {
