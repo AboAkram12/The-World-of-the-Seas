@@ -1,9 +1,9 @@
+
 #include "Bubbles.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
-#include <iostream>
 #include <random>
 #include <vector>
 #include <algorithm>
@@ -11,12 +11,56 @@
 namespace
 {
     constexpr float PI = 3.14159265f;
+
+    const std::vector<glm::vec3> bubbleSources =
+    {
+        {-28.0f, -45.0f, -350.0f},
+        {-15.0f, -45.0f, -250.0f},
+        {  5.0f, -45.0f, -180.0f},
+        { 25.0f, -45.0f, -100.0f},
+        {-30.0f, -45.0f,  -50.0f},
+        { 15.0f, -45.0f,   10.0f},
+        {  -15.64f, -1.0f, -26.06f},
+        {  16.06f, -1.0f, -23.28f}
+    };
+
+    glm::vec3 randomBubblePosition(std::mt19937& rng)
+    {
+        std::uniform_real_distribution<float> chance(0.0f, 1.0f);
+        std::uniform_real_distribution<float> xDist(-38.0f, 38.0f);
+        std::uniform_real_distribution<float> zDist(-430.0f, 35.0f);
+        std::uniform_real_distribution<float> yDist(-48.0f, -8.0f);
+        std::uniform_real_distribution<float> offsetDist(-3.0f, 3.0f);
+
+        if (chance(rng) < 0.95f)
+        {
+            std::uniform_int_distribution<int> sourceDist(
+                0,
+                static_cast<int>(bubbleSources.size()) - 1
+            );
+
+            glm::vec3 source =
+                bubbleSources[sourceDist(rng)];
+
+            return glm::vec3(
+                source.x + offsetDist(rng),
+                yDist(rng),
+                source.z + offsetDist(rng)
+            );
+        }
+
+        return glm::vec3(
+            xDist(rng),
+            yDist(rng),
+            zDist(rng)
+        );
+    }
 }
 
 Bubbles::Bubbles()
 {
     bubbleModel = createSphere();
-
+    elapsedTime = 0.0f;
     generate();
 }
 
@@ -102,25 +146,16 @@ void Bubbles::generate()
 {
     std::mt19937 rng(5000);
 
-    std::uniform_real_distribution<float> xDist(-38.0f, 38.0f);
-    std::uniform_real_distribution<float> zDist(-430.0f, 35.0f);
-
-    std::uniform_real_distribution<float> radiusDist(0.08f, 0.32f);
-    std::uniform_real_distribution<float> speedDist(0.6f, 1.8f);
+    std::uniform_real_distribution<float> radiusDist(0.08f, 0.92f);
+    std::uniform_real_distribution<float> speedDist(1.5f, 4.0f);
     std::uniform_real_distribution<float> phaseDist(0.0f, 2.0f * PI);
-    std::uniform_real_distribution<float> driftDist(0.15f, 0.65f);
+    std::uniform_real_distribution<float> driftDist(0.3f, 1.0f);
 
-    std::uniform_real_distribution<float> heightDist(-48.0f, 2.0f);
-
-    for (int i = 0; i < 180; ++i)
+    for (int i = 0; i < 600; ++i)
     {
         Bubble bubble;
 
-        bubble.position = glm::vec3(
-            xDist(rng),
-            heightDist(rng),
-            zDist(rng)
-        );
+        bubble.position = randomBubblePosition(rng);
 
         bubble.radius = radiusDist(rng);
         bubble.speed = speedDist(rng);
@@ -136,6 +171,8 @@ void Bubbles::update(float deltaTime)
 {
     elapsedTime += deltaTime;
 
+    static std::mt19937 rng(5001);
+
     for (auto& bubble : bubbles)
     {
         bubble.position.y += bubble.speed * deltaTime;
@@ -148,16 +185,11 @@ void Bubbles::update(float deltaTime)
             std::cos(elapsedTime * 0.8f + bubble.phase)
             * bubble.drift * 0.35f * deltaTime;
 
-        // Restart the bubble when it reaches the upper area.
         if (bubble.position.y > 18.0f)
         {
-            bubble.position.y = -52.0f;
-
-            bubble.position.x +=
-                std::sin(bubble.phase) * 2.0f;
+            bubble.position = randomBubblePosition(rng);
         }
 
-        // Keep bubbles inside the scene bounds.
         bubble.position.x = glm::clamp(
             bubble.position.x,
             -45.0f,
@@ -211,7 +243,6 @@ void Bubbles::draw(
 
     glDepthMask(GL_FALSE);
 
-    // Pale cyan bubble color.
     glUniform4f(
         glGetUniformLocation(shaderProgram, "objectColor"),
         0.55f,
@@ -223,7 +254,7 @@ void Bubbles::draw(
     for (const auto& bubble : bubbles)
     {
         glm::mat4 model = glm::translate(
-            glm::mat4(4.0f),
+            glm::mat4(1.0f),
             bubble.position
         );
 

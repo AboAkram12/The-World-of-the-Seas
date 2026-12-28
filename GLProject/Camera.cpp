@@ -3,6 +3,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
 #include <algorithm>
+#include <iostream>
+#include <iomanip>
 #include <cmath>
 
 static float getGroundHeight(float x, float z)
@@ -260,4 +262,15 @@ glm::mat4 Camera::getViewMatrix()
 glm::vec3 Camera::getPosition()
 {
     return position;
+}
+
+void Camera::printPosition()
+{
+    std::cout << std::fixed << std::setprecision(2);
+
+    std::cout << "Camera Position: "
+              << "X = " << position.x
+              << ", Y = " << position.y
+              << ", Z = " << position.z
+              << std::endl;
 }

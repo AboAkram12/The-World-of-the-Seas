@@ -104,6 +104,12 @@ void processInput(
 
     if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
         camera.moveDown(deltaTime);
+    
+    if (glfwGetKey(window, GLFW_KEY_B) == GLFW_PRESS)
+    {
+        camera.printPosition();
+    }
+    
 }
 
 void checkFragmentShaderFile()

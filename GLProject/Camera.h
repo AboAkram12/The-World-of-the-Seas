@@ -70,4 +70,6 @@ public:
     bool isSliding();
 
     glm::vec3 getPosition();
+
+    void printPosition();
 };
