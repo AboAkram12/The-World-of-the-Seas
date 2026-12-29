@@ -27,6 +27,7 @@
 #include "Environment/Fish.h"
 #include "Environment/Currents.h"
 #include "MarineLab/MarineLab.h"
+#include "Objects/Submarine.h"
 
 Camera camera;
 
@@ -514,6 +515,7 @@ int main(int argc, char* argv[])
                 Rocks rocks;
                 Cliff cliff;
                 Seaweed seaweed;
+                Submarine submarine;
                 MarineLab marineLab;
                 marineLab.build(-1.0f);
 
@@ -638,6 +640,13 @@ int main(int argc, char* argv[])
                     glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, &viewMatrix[0][0]);
                     glUniformMatrix4fv(glGetUniformLocation(modelProgram, "perspective"), 1, GL_FALSE, &projectionMatrix[0][0]);
                     marineLab.draw(modelProgram);
+
+                    submarine.draw(
+                        modelProgram,
+                        viewMatrix,
+                        projectionMatrix,
+                        cameraPosition
+                    );
 
                     fish.update(deltaTime);
                     currents.update(deltaTime);
