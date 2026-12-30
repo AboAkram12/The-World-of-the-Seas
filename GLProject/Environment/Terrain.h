@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "libs/glad_loader_docs.h"
@@ -7,17 +6,13 @@
 #include <cmath>
 #include "../textured_model.h"
 
-// عرض الهاوية عند كل نقطة على امتداد العمق
 static float getAbyssWidth(float t)
 {
     return 0.7f + 49.3f * std::pow(1.0f - t, 0.88f);
 }
 
-// مستوى عمق أرضية الهاوية
-// غيّر -55.0f إلى -70.0f أو -90.0f لزيادة العمق
 static constexpr float ABYSS_DEPTH = -55.0f;
 
-// ارتفاع أرضية الهاوية مع تموجات بسيطة
 static float getAbyssFloorHeight(float x, float z)
 {
     return ABYSS_DEPTH
