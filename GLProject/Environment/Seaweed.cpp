@@ -47,6 +47,25 @@ namespace
             + 0.3f * std::sin(0.25f * z);
     }
 
+    bool isInsideMarineLab(float x, float z, float pad)
+    {
+        auto inRect = [&](float minX, float maxX, float minZ, float maxZ)
+        {
+            return x >= minX - pad && x <= maxX + pad &&
+                   z >= minZ - pad && z <= maxZ + pad;
+        };
+
+        if (inRect( -8.0f,   8.0f,  -7.0f,   7.0f)) return true; // ControlRoom
+        if (inRect( 21.0f,  35.0f,  -7.0f,   7.0f)) return true; // BioDomeBase
+        if (inRect( -9.0f,   9.0f, -36.0f, -20.0f)) return true; // SubBay
+        if (inRect(-36.0f, -20.0f,  -8.0f,  20.0f)) return true; // LaunchPlatform + deck
+        if (inRect(  8.0f,  21.0f,  -3.0f,   3.0f)) return true; // Corridor right
+        if (inRect(-20.0f,  -8.0f,  -3.0f,   3.0f)) return true; // Corridor left
+        if (inRect( -3.0f,   3.0f, -20.0f,  -7.0f)) return true; // Corridor back
+
+        return false;
+    }
+
     glm::vec3 safeNormalize(const glm::vec3& v)
     {
         float len = glm::length(v);
@@ -988,6 +1007,9 @@ void Seaweed::generateSeaweed()
             float depthFactor,
             bool isAbyss)
     {
+        if (isInsideMarineLab(x, z, 2.2f))
+            return;
+
         int species = speciesDistribution(rng);
 
         // Two textures for each of the six shape families.
@@ -1120,6 +1142,12 @@ void Seaweed::generateSeaweed()
     {
         float x = xPosition(rng);
         float z = zPosition(rng);
+
+        if (isInsideMarineLab(x, z, 2.2f))
+        {
+            --cluster;
+            continue;
+        }
 
         float groundY =
             getSeaweedGroundHeight(x, z) + 0.025f;
