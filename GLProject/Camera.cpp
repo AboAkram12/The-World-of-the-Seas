@@ -47,6 +47,10 @@ Camera::Camera()
     yaw = -90.0f;
     pitch = 0.0f;
 
+    currentLane = 0;
+    targetX = 0.0f;
+    laneChangeSpeed = 5.0f;
+
     jumping = false;
     sliding = false;
 
@@ -85,20 +89,39 @@ void Camera::rotate(float xOffset, float yOffset)
     updateCameraDirection();
 }
 
+void Camera::resolveLabCollision(
+    const glm::vec3& previousPosition
+)
+{
+    if (!m_lab)
+        return;
+
+    // Collision detection will be connected to MarineLab
+    // after its actual boundaries and collision interface
+    // are known.
+}
+
 void Camera::moveForwardDistance(float distance)
 {
+    glm::vec3 prevPos = position;
+
     glm::vec3 horizontalFront =
         glm::normalize(glm::vec3(front.x, 0.0f, front.z));
 
-    glm::vec3 nextPosition = position + horizontalFront * distance;
+    glm::vec3 nextPosition =
+        position + horizontalFront * distance;
 
-    nextPosition.x = glm::clamp(nextPosition.x, -49.0f, 49.0f);
-    nextPosition.z = glm::clamp(nextPosition.z, -36.5f, 49.0f);
+    nextPosition.x =
+        glm::clamp(nextPosition.x, -49.0f, 49.0f);
+
+    nextPosition.z =
+        glm::clamp(nextPosition.z, -36.5f, 49.0f);
 
     position.x = nextPosition.x;
     position.z = nextPosition.z;
 
     updateGroundHeight();
+
     resolveLabCollision(prevPos);
 }
 
@@ -114,10 +137,14 @@ void Camera::moveRight(float deltaTime)
 
     position += right * movementSpeed * deltaTime;
 
-    position.x = glm::clamp(position.x, -49.0f, 49.0f);
-    position.z = glm::clamp(position.z, -33.5f, 49.0f);
+    position.x =
+        glm::clamp(position.x, -49.0f, 49.0f);
+
+    position.z =
+        glm::clamp(position.z, -33.5f, 49.0f);
 
     updateGroundHeight();
+
     resolveLabCollision(prevPos);
 }
 
@@ -133,25 +160,39 @@ void Camera::moveLeft(float deltaTime)
 
     position -= right * movementSpeed * deltaTime;
 
-    position.x = glm::clamp(position.x, -49.0f, 49.0f);
-    position.z = glm::clamp(position.z, -33.5f, 49.0f);
+    position.x =
+        glm::clamp(position.x, -49.0f, 49.0f);
+
+    position.z =
+        glm::clamp(position.z, -33.5f, 49.0f);
 
     updateGroundHeight();
+
     resolveLabCollision(prevPos);
 }
 
 void Camera::moveUp(float deltaTime)
 {
-    verticalMovementOffset += movementSpeed * deltaTime;
-    verticalMovementOffset = glm::clamp(verticalMovementOffset, -4.0f, 20.0f);
-    position.y = baseHeight + verticalMovementOffset;
+    verticalMovementOffset +=
+        movementSpeed * deltaTime;
+
+    verticalMovementOffset =
+        glm::clamp(verticalMovementOffset, -4.0f, 20.0f);
+
+    position.y =
+        baseHeight + verticalMovementOffset;
 }
 
 void Camera::moveDown(float deltaTime)
 {
-    verticalMovementOffset -= movementSpeed * deltaTime;
-    verticalMovementOffset = glm::clamp(verticalMovementOffset, -4.0f, 20.0f);
-    position.y = baseHeight + verticalMovementOffset;
+    verticalMovementOffset -=
+        movementSpeed * deltaTime;
+
+    verticalMovementOffset =
+        glm::clamp(verticalMovementOffset, -4.0f, 20.0f);
+
+    position.y =
+        baseHeight + verticalMovementOffset;
 }
 
 void Camera::lookUp(float deltaTime)
@@ -241,11 +282,13 @@ void Camera::updateActionMovement(float deltaTime)
             float slideAmount =
                 std::sin(glm::pi<float>() * t);
 
-            actionOffset = -slideHeight * slideAmount;
+            actionOffset =
+                -slideHeight * slideAmount;
         }
     }
 
-    position.y = baseHeight + verticalMovementOffset + actionOffset;
+    position.y =
+        baseHeight + verticalMovementOffset + actionOffset;
 }
 
 bool Camera::isJumping()

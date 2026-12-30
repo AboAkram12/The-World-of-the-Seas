@@ -39,13 +39,20 @@ private:
     float jumpTimer;
     float slideTimer;
 
+    const MarineLab* m_lab = nullptr;
+
     void updateCameraDirection();
     void updateGroundHeight();
+
+    void resolveLabCollision(const glm::vec3& previousPosition);
 
 public:
     Camera();
 
-    void setMarineLab(const MarineLab* lab) { m_lab = lab; }
+    void setMarineLab(const MarineLab* lab)
+    {
+        m_lab = lab;
+    }
 
     glm::mat4 getViewMatrix();
 
