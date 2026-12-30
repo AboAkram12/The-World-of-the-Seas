@@ -54,77 +54,6 @@ void MarineLab::appendBox(std::vector<LabVertex>& out,
     }
 }
 
-void MarineLab::appendRoofWithHole(std::vector<LabVertex>& out,
-                                   const glm::vec3& center,
-                                   float sizeX,
-                                   float sizeZ,
-                                   float thickness,
-                                   float holeRadius,
-                                   int segments) const {
-    const float halfX = sizeX * 0.5f;
-    const float halfZ = sizeZ * 0.5f;
-    const float halfY = thickness * 0.5f;
-    const float topY = center.y + halfY;
-    const float botY = center.y - halfY;
-
-    auto outerPt = [&](float a) {
-        float c = std::cos(a);
-        float s = std::sin(a);
-        float tx = (std::abs(c) > 1e-5f) ? halfX / std::abs(c) : 1e6f;
-        float tz = (std::abs(s) > 1e-5f) ? halfZ / std::abs(s) : 1e6f;
-        float t = std::min(tx, tz);
-        return glm::vec2(center.x + c * t, center.z + s * t);
-    };
-
-    auto push = [&](const glm::vec3& p, const glm::vec3& n) {
-        out.push_back({p, {p.x * 0.2f, p.z * 0.2f}, n});
-    };
-
-    for (int i = 0; i < segments; ++i) {
-        float a0 = glm::two_pi<float>() * i / segments;
-        float a1 = glm::two_pi<float>() * (i + 1) / segments;
-        float c0 = std::cos(a0), s0 = std::sin(a0);
-        float c1 = std::cos(a1), s1 = std::sin(a1);
-
-        glm::vec2 in0(center.x + c0 * holeRadius, center.z + s0 * holeRadius);
-        glm::vec2 in1(center.x + c1 * holeRadius, center.z + s1 * holeRadius);
-        glm::vec2 out0 = outerPt(a0);
-        glm::vec2 out1 = outerPt(a1);
-
-        push({in0.x, topY, in0.y}, {0, 1, 0});
-        push({in1.x, topY, in1.y}, {0, 1, 0});
-        push({out0.x, topY, out0.y}, {0, 1, 0});
-        push({in1.x, topY, in1.y}, {0, 1, 0});
-        push({out1.x, topY, out1.y}, {0, 1, 0});
-        push({out0.x, topY, out0.y}, {0, 1, 0});
-
-        push({in0.x, botY, in0.y}, {0, -1, 0});
-        push({out0.x, botY, out0.y}, {0, -1, 0});
-        push({in1.x, botY, in1.y}, {0, -1, 0});
-        push({in1.x, botY, in1.y}, {0, -1, 0});
-        push({out0.x, botY, out0.y}, {0, -1, 0});
-        push({out1.x, botY, out1.y}, {0, -1, 0});
-
-        glm::vec3 nIn0(-c0, 0, -s0), nIn1(-c1, 0, -s1);
-        push({in0.x, botY, in0.y}, nIn0);
-        push({in1.x, botY, in1.y}, nIn1);
-        push({in0.x, topY, in0.y}, nIn0);
-        push({in1.x, botY, in1.y}, nIn1);
-        push({in1.x, topY, in1.y}, nIn1);
-        push({in0.x, topY, in0.y}, nIn0);
-
-        glm::vec3 ob0(out0.x, botY, out0.y), ob1(out1.x, botY, out1.y);
-        glm::vec3 ot0(out0.x, topY, out0.y), ot1(out1.x, topY, out1.y);
-        glm::vec3 nOut = glm::normalize(glm::cross(ot0 - ob0, ob1 - ob0));
-        push(ob0, nOut);
-        push(ot0, nOut);
-        push(ob1, nOut);
-        push(ob1, nOut);
-        push(ot0, nOut);
-        push(ot1, nOut);
-    }
-}
-
 void MarineLab::appendOrientedBox(std::vector<LabVertex>& out,
                                   const glm::vec3& center,
                                   const glm::vec3& size,
@@ -383,11 +312,7 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
 
     // الأرضية والسقف
     appendBox(out, {room.center.x, bottomY, room.center.z}, {room.size.x, thickness, room.size.z});
-    if (room.name == "BioDomeBase") {
-        appendRoofWithHole(out, {room.center.x, topY, room.center.z}, room.size.x, room.size.z, thickness, 5.65f, 32);
-    } else {
-        appendBox(out, {room.center.x, topY, room.center.z}, {room.size.x, thickness, room.size.z});
-    }
+    appendBox(out, {room.center.x, topY, room.center.z}, {room.size.x, thickness, room.size.z});
 
     // أحزمة خارجية على شكل إطار، لا تقطع داخل الغرفة
     auto ring = [&](float y, float h, float over) {
@@ -550,11 +475,9 @@ void MarineLab::build(float seaFloorY) {
     const std::size_t corridorEnd = structureVerts.size();
 
     // ألواح الأبواب (مغلقة): 36 رأساً لكل باب بترتيب أبواب m_openings
-    m_doors.clear();
     std::vector<LabVertex> doorVerts;
     for (const auto& o : m_openings) {
         if (o.type != "door") continue;
-        m_doors.push_back(o);
         glm::vec3 size = o.size;
         if (size.x > size.z) size.z = 0.15f;
         else size.x = 0.15f;
@@ -642,23 +565,6 @@ void MarineLab::uploadBuffer(const std::vector<LabVertex>& verts,
     glBindVertexArray(0);
 }
 
-void MarineLab::openDoors() {
-    m_doorTarget = 1.0f;
-}
-
-void MarineLab::closeDoors() {
-    m_doorTarget = 0.0f;
-}
-
-void MarineLab::update(float deltaTime) {
-    const float speed = 1.8f;
-    if (m_doorOpen < m_doorTarget) {
-        m_doorOpen = std::min(m_doorTarget, m_doorOpen + speed * deltaTime);
-    } else if (m_doorOpen > m_doorTarget) {
-        m_doorOpen = std::max(m_doorTarget, m_doorOpen - speed * deltaTime);
-    }
-}
-
 void MarineLab::draw(unsigned int shaderProgramID) const {
     if (shaderProgramID == 0) return;
 
@@ -709,19 +615,8 @@ void MarineLab::draw(unsigned int shaderProgramID) const {
 
     if (m_doorVao != 0 && m_doorVertexCount > 0) {
         if (colorLoc != -1) glUniform4f(colorLoc, 0.72f, 0.52f, 0.20f, 1.0f);
-        GLint modelLoc = glGetUniformLocation(shaderProgramID, "model");
         glBindVertexArray(m_doorVao);
-        const float scaleY = 1.0f - 0.92f * m_doorOpen;
-        for (std::size_t i = 0; i < m_doors.size(); ++i) {
-            const float topY = m_doors[i].center.y + m_doors[i].size.y * 0.5f;
-            glm::mat4 doorModel(1.0f);
-            doorModel = glm::translate(doorModel, {0.0f, topY, 0.0f});
-            doorModel = glm::scale(doorModel, {1.0f, scaleY, 1.0f});
-            doorModel = glm::translate(doorModel, {0.0f, -topY, 0.0f});
-            if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &doorModel[0][0]);
-            glDrawArrays(GL_TRIANGLES, static_cast<GLint>(i * 36), 36);
-        }
-        if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &model[0][0]);
+        glDrawArrays(GL_TRIANGLES, 0, m_doorVertexCount);
     }
 
     glBindVertexArray(0);

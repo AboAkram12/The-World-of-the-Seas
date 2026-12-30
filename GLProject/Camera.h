@@ -41,9 +41,6 @@ private:
 
     void updateCameraDirection();
     void updateGroundHeight();
-    void resolveLabCollision(const glm::vec3& prevPos);
-
-    const MarineLab* m_lab = nullptr;
 
 public:
     Camera();
