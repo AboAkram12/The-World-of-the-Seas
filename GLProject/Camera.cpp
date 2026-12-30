@@ -1,4 +1,5 @@
 #include "Camera.h"
+#include "MarineLab/MarineLab.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
@@ -98,10 +99,13 @@ void Camera::moveForwardDistance(float distance)
     position.z = nextPosition.z;
 
     updateGroundHeight();
+    resolveLabCollision(prevPos);
 }
 
 void Camera::moveRight(float deltaTime)
 {
+    glm::vec3 prevPos = position;
+
     glm::vec3 horizontalFront =
         glm::normalize(glm::vec3(front.x, 0.0f, front.z));
 
@@ -114,10 +118,13 @@ void Camera::moveRight(float deltaTime)
     position.z = glm::clamp(position.z, -33.5f, 49.0f);
 
     updateGroundHeight();
+    resolveLabCollision(prevPos);
 }
 
 void Camera::moveLeft(float deltaTime)
 {
+    glm::vec3 prevPos = position;
+
     glm::vec3 horizontalFront =
         glm::normalize(glm::vec3(front.x, 0.0f, front.z));
 
@@ -130,6 +137,7 @@ void Camera::moveLeft(float deltaTime)
     position.z = glm::clamp(position.z, -33.5f, 49.0f);
 
     updateGroundHeight();
+    resolveLabCollision(prevPos);
 }
 
 void Camera::moveUp(float deltaTime)

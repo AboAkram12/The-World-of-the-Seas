@@ -73,7 +73,8 @@ void mouseCallback(
 
 void processInput(
     GLFWwindow* window,
-    float deltaTime
+    float deltaTime,
+    MarineLab& marineLab
 )
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -559,7 +560,8 @@ int main(int argc, char* argv[])
 
                     processInput(
                         window,
-                        deltaTime
+                        deltaTime,
+                        marineLab
                     );
 
                     camera.updateActionMovement(

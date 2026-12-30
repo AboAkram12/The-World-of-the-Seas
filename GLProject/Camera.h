@@ -3,6 +3,8 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+class MarineLab;
+
 class Camera
 {
 private:
@@ -42,6 +44,8 @@ private:
 
 public:
     Camera();
+
+    void setMarineLab(const MarineLab* lab) { m_lab = lab; }
 
     glm::mat4 getViewMatrix();
 
