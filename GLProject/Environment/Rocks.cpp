@@ -393,7 +393,6 @@ void Rocks::generateRocks()
                 transformedCenter
             );
 
-            // Upper to top.
             addTriangle(
                 upperRing[i],
                 upperRing[next],
@@ -410,8 +409,8 @@ void Rocks::generateRocks()
 
     std::mt19937 rng(2026);
 
-    std::uniform_real_distribution<float> xDist(-19.0f, 19.0f);
-    std::uniform_real_distribution<float> zDist(-32.0f, -5.0f);
+    std::uniform_real_distribution<float> xDist(-190.0f, 190.0f);
+    std::uniform_real_distribution<float> zDist(-32.0f, 170.0f);
 
     std::uniform_real_distribution<float> radiusDist(0.75f, 2.0f);
     std::uniform_real_distribution<float> heightFactorDist(0.65f, 1.45f);
