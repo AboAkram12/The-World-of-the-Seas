@@ -27,6 +27,7 @@
 #include "Environment/Fish.h"
 #include "Environment/Currents.h"
 #include "MarineLab/MarineLab.h"
+#include "Objects/Laboratory.h"
 
 Camera camera;
 
@@ -109,6 +110,16 @@ void processInput(
     if (glfwGetKey(window, GLFW_KEY_B) == GLFW_PRESS)
     {
         camera.printPosition();
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS)
+    {
+        marineLab.openDoors();
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS)
+    {
+        marineLab.closeDoors();
     }
     
 }
@@ -517,6 +528,9 @@ int main(int argc, char* argv[])
                 Seaweed seaweed;
                 MarineLab marineLab;
                 marineLab.build(-1.0f);
+                camera.setMarineLab(&marineLab);
+                Laboratory laboratory;
+                laboratory.build(marineLab);
 
                 const float fieldOfView =
                     glm::radians(45.0f);
@@ -639,7 +653,9 @@ int main(int argc, char* argv[])
                     glUseProgram(modelProgram);
                     glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, &viewMatrix[0][0]);
                     glUniformMatrix4fv(glGetUniformLocation(modelProgram, "perspective"), 1, GL_FALSE, &projectionMatrix[0][0]);
+                    marineLab.update(deltaTime);
                     marineLab.draw(modelProgram);
+                    laboratory.drawOpaque(modelProgram);
 
                     fish.update(deltaTime);
                     currents.update(deltaTime);
@@ -672,6 +688,8 @@ int main(int argc, char* argv[])
                         projectionMatrix,
                         cameraPosition
                     );
+
+                    laboratory.drawTransparent(modelProgram);
 
                     glfwSwapBuffers(window);
                 }

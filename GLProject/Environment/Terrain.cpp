@@ -1,3 +1,4 @@
+
 #include "Terrain.h"
 
 #include <vector>
@@ -12,6 +13,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+// Calculate terrain height
 static float getTerrainHeight(float x, float z)
 {
     return
@@ -21,6 +23,7 @@ static float getTerrainHeight(float x, float z)
         0.3f * std::sin(0.25f * z);
 }
 
+// Calculate terrain normal
 static glm::vec3 getTerrainNormal(float x, float z)
 {
     float dx =
@@ -33,11 +36,10 @@ static glm::vec3 getTerrainNormal(float x, float z)
         +
         0.075f * std::cos(0.25f * z);
 
-    return glm::normalize(
-        glm::vec3(-dx, 1.0f, -dz)
-    );
+    return glm::normalize(glm::vec3(-dx, 1.0f, -dz));
 }
 
+// Constructor
 Terrain::Terrain()
 {
     generateMesh();
@@ -46,12 +48,14 @@ Terrain::Terrain()
     loadSandTexture("Textures/Terrain/sand.png");
 }
 
+// Destructor
 Terrain::~Terrain()
 {
     if (sandTexture != 0)
         glDeleteTextures(1, &sandTexture);
 }
 
+// Load sand texture
 bool Terrain::loadSandTexture(const char* path)
 {
     int width = 0;
@@ -85,12 +89,7 @@ bool Terrain::loadSandTexture(const char* path)
     glBindTexture(GL_TEXTURE_2D, sandTexture);
 
     GLint previousAlignment = 4;
-
-    glGetIntegerv(
-        GL_UNPACK_ALIGNMENT,
-        &previousAlignment
-    );
-
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousAlignment);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
     glTexImage2D(
@@ -107,10 +106,7 @@ bool Terrain::loadSandTexture(const char* path)
 
     glGenerateMipmap(GL_TEXTURE_2D);
 
-    glPixelStorei(
-        GL_UNPACK_ALIGNMENT,
-        previousAlignment
-    );
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previousAlignment);
 
     glTexParameteri(
         GL_TEXTURE_2D,
@@ -147,71 +143,59 @@ bool Terrain::loadSandTexture(const char* path)
     return true;
 }
 
+// Generate normal terrain mesh
 void Terrain::generateMesh()
 {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec2> uvs;
     std::vector<glm::vec3> normals;
 
-    const float MIN_X = -200.0f;
-    const float MAX_X = 200.0f;
-
-    const float MIN_Z = -50.0f;
-    const float MAX_Z = 250.0f;
-
+    const int GRID_SIZE = 101;
+    const float HALF_SIZE = 50.0f;
     const float STEP = 1.0f;
 
-    const int columns = static_cast<int>(
-        (MAX_X - MIN_X) / STEP
-    );
+    const int cells = GRID_SIZE - 1;
 
-    const int rows = static_cast<int>(
-        (MAX_Z - MIN_Z) / STEP
-    );
-
-    positions.reserve(columns * rows * 6);
-    uvs.reserve(columns * rows * 6);
-    normals.reserve(columns * rows * 6);
-
-    const float TEXTURE_ORIGIN_X = -50.0f;
-    const float TEXTURE_ORIGIN_Z = -50.0f;
+    positions.reserve(cells * cells * 6);
+    uvs.reserve(cells * cells * 6);
+    normals.reserve(cells * cells * 6);
 
     auto addVertex = [&](float x, float z)
     {
         float y = getTerrainHeight(x, z);
 
-        positions.emplace_back(x, y, z);
+        positions.push_back(glm::vec3(x, y, z));
 
-        uvs.emplace_back(
-            (x - TEXTURE_ORIGIN_X) / 10.0f,
-            (z - TEXTURE_ORIGIN_Z) / 10.0f
-        );
+        uvs.push_back(glm::vec2(
+            (x + HALF_SIZE) / 10.0f,
+            (z + HALF_SIZE) / 10.0f
+        ));
 
-        normals.push_back(
-            getTerrainNormal(x, z)
-        );
+        normals.push_back(getTerrainNormal(x, z));
     };
 
-    const float CLIFF_EDGE_Z = -35.0f;
-    const float CLIFF_OVERLAP = 0.8f;
-
-    for (int z = 0; z < rows; z++)
+    for (int z = 0; z < GRID_SIZE - 1; z++)
     {
-        for (int x = 0; x < columns; x++)
+        for (int x = 0; x < GRID_SIZE - 1; x++)
         {
-            float x0 = MIN_X + x * STEP;
-            float z0 = MIN_Z + z * STEP;
+            float x0 = -HALF_SIZE + x * STEP;
+            float z0 = -HALF_SIZE + z * STEP;
 
             float x1 = x0 + STEP;
             float z1 = z0 + STEP;
 
+            const float CLIFF_EDGE_Z = -35.0f;
+            const float CLIFF_OVERLAP = 0.8f;
+
             if (z0 < CLIFF_EDGE_Z - CLIFF_OVERLAP)
                 continue;
 
+            // Triangle 1
             addVertex(x0, z0);
             addVertex(x0, z1);
             addVertex(x1, z0);
 
+            // Triangle 2
             addVertex(x1, z0);
             addVertex(x0, z1);
             addVertex(x1, z1);
@@ -223,11 +207,9 @@ void Terrain::generateMesh()
         std::move(uvs),
         std::move(normals)
     );
-
-    std::cout
-        << "Extended terrain generated successfully.\n";
 }
 
+// Generate abyss floor
 void Terrain::generateAbyssFloor()
 {
     std::vector<glm::vec3> positions;
@@ -242,6 +224,7 @@ void Terrain::generateAbyssFloor()
 
     const float margin = 0.15f;
 
+    // Calculate the same irregular wall boundary used by Cliff.cpp.
     auto getWallX = [](int side, float t, float z)
     {
         const float sideSign =
@@ -263,6 +246,7 @@ void Terrain::generateAbyssFloor()
         return sideSign * width + noise;
     };
 
+    // Calculate the normal of the wavy abyss floor.
     auto getFloorNormal = [](float x, float z)
     {
         const float dx =
@@ -282,6 +266,7 @@ void Terrain::generateAbyssFloor()
         );
     };
 
+    // Add one vertex to the mesh.
     auto addVertex = [&](float x, float z)
     {
         const float y = getAbyssFloorHeight(x, z);
@@ -293,11 +278,10 @@ void Terrain::generateAbyssFloor()
             z * 0.08f
         );
 
-        normals.push_back(
-            getFloorNormal(x, z)
-        );
+        normals.push_back(getFloorNormal(x, z));
     };
 
+    // Generate the floor grid.
     for (int i = 0; i < columns; i++)
     {
         const float t0 =
@@ -332,6 +316,7 @@ void Terrain::generateAbyssFloor()
             const float s1 =
                 static_cast<float>(j + 1) / rows;
 
+            // Four corners of the current floor quad.
             const float x00 =
                 left0 + (right0 - left0) * s0;
 
@@ -344,10 +329,14 @@ void Terrain::generateAbyssFloor()
             const float x11 =
                 left1 + (right1 - left1) * s1;
 
+            // First triangle.
+            // All vertices are ordered to face upward.
             addVertex(x00, z0);
             addVertex(x01, z0);
             addVertex(x10, z1);
 
+            // Second triangle.
+            // This completes the same rectangular quad.
             addVertex(x01, z0);
             addVertex(x11, z1);
             addVertex(x10, z1);
@@ -361,6 +350,7 @@ void Terrain::generateAbyssFloor()
     );
 }
 
+// Draw terrain and abyss floor
 void Terrain::draw(
     GLuint shaderProgram,
     const glm::mat4& view,
@@ -431,13 +421,22 @@ void Terrain::draw(
 
     glUniform1i(textureLoc, 0);
 
+    // Draw normal terrain only once.
     if (terrainModel)
     {
         terrainModel->draw();
     }
 
+    // Draw the complete independent abyss floor.
     if (abyssFloorModel)
     {
+        glUniformMatrix4fv(
+            modelLoc,
+            1,
+            GL_FALSE,
+            glm::value_ptr(model)
+        );
+
         abyssFloorModel->draw();
     }
 

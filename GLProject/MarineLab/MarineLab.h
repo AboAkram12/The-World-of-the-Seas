@@ -38,8 +38,14 @@ public:
     ~MarineLab();
 
     void build(float seaFloorY);
+    void update(float deltaTime);
     void draw(unsigned int shaderProgramID) const;
     void cleanup();
+
+    void openDoors();
+    void closeDoors();
+    bool areDoorsOpen() const { return m_doorOpen > 0.65f; }
+    float doorOpenAmount() const { return m_doorOpen; }
 
     const std::vector<RoomBounds>& rooms() const { return m_rooms; }
     const std::vector<LabOpening>& openings() const { return m_openings; }
@@ -49,6 +55,14 @@ private:
                    const glm::vec3& center,
                    const glm::vec3& size,
                    float uvScale = 0.25f) const;
+
+    void appendRoofWithHole(std::vector<LabVertex>& out,
+                            const glm::vec3& center,
+                            float sizeX,
+                            float sizeZ,
+                            float thickness,
+                            float holeRadius,
+                            int segments = 32) const;
 
     void appendOrientedBox(std::vector<LabVertex>& out,
                            const glm::vec3& center,
@@ -124,4 +138,7 @@ private:
     unsigned int m_doorVao = 0;
     unsigned int m_doorVbo = 0;
     int m_doorVertexCount = 0;
+    std::vector<LabOpening> m_doors;
+    float m_doorOpen = 0.0f;
+    float m_doorTarget = 0.0f;
 };
