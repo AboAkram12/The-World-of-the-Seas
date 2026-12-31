@@ -1,3 +1,4 @@
+
 #include "Seaweed.h"
 #include "Terrain.h"
 
@@ -18,19 +19,16 @@ namespace
 {
     constexpr float PI = 3.14159265359f;
 
-    constexpr int NORMAL_CLUSTER_COUNT = 350;
-    constexpr int ABYSS_CLUSTER_COUNT = 680;
+    constexpr int NORMAL_CLUSTER_COUNT = 150;
+    constexpr int ABYSS_CLUSTER_COUNT = 480;
 
-    constexpr int ABYSS_EDGE_PERCENT = 98;
+    constexpr int ABYSS_EDGE_PERCENT = 78;
 
     constexpr float ABYSS_NEAR_SIZE = 1.25f;
     constexpr float ABYSS_DEEP_SIZE = 7.6f;
 
-    constexpr float ABYSS_EDGE_MARGIN = 0.33f;
-    constexpr float ABYSS_MAX_EDGE_DISTANCE = 4.2f;
-
-    constexpr float EDGE_SIZE_DISTANCE = 12.0f;
-    constexpr float EDGE_SIZE_MULTIPLIER = 2.0f;
+    constexpr float ABYSS_EDGE_MARGIN = 0.18f;
+    constexpr float ABYSS_MAX_EDGE_DISTANCE = 2.2f;
 
     constexpr int TUBE_RINGS = 10;
     constexpr int TUBE_SEGMENTS = 10;
@@ -106,7 +104,9 @@ namespace
         return dist(rng);
     }
 
-    glm::vec3 randomDirection(std::mt19937& rng)
+    glm::vec3 randomDirection(
+        std::mt19937& rng
+    )
     {
         float angle = randomFloat(rng, 0.0f, 2.0f * PI);
         float y = randomFloat(rng, -0.35f, 0.65f);
@@ -147,6 +147,11 @@ namespace
         mesh.uvs.push_back(uvB);
         mesh.uvs.push_back(uvC);
     }
+
+    // --------------------------------------------------
+    // Organic curved tube
+    // Used for branches, fingers, worms and coral.
+    // --------------------------------------------------
 
     void addOrganicTube(
         MeshData& mesh,
@@ -233,6 +238,7 @@ namespace
                 t
             );
 
+            // Smooth organic taper.
             taper *= 1.0f + 0.12f * std::sin(
                 t * PI * 3.0f + phase
             );
@@ -300,6 +306,10 @@ namespace
             }
         }
     }
+
+    // --------------------------------------------------
+    // Irregular organic sphere
+    // --------------------------------------------------
 
     void addLobedSphere(
         MeshData& mesh,
@@ -395,6 +405,10 @@ namespace
         }
     }
 
+    // --------------------------------------------------
+    // 1. Thin branching cone
+    // --------------------------------------------------
+
     void addBranchingCone(
         MeshData& mesh,
         const glm::vec3& base,
@@ -462,6 +476,10 @@ namespace
         }
     }
 
+    // --------------------------------------------------
+    // 2. Cluster of overlapping organic spheres
+    // --------------------------------------------------
+
     void addSphereCluster(
         MeshData& mesh,
         const glm::vec3& base,
@@ -499,6 +517,7 @@ namespace
             );
         }
 
+        // Lower central mass.
         addLobedSphere(
             mesh,
             base + glm::vec3(0.0f, height * 0.35f, 0.0f),
@@ -507,6 +526,10 @@ namespace
             0.13f
         );
     }
+
+    // --------------------------------------------------
+    // 3. Spiky organic sphere
+    // --------------------------------------------------
 
     void addSpikySphere(
         MeshData& mesh,
@@ -544,7 +567,8 @@ namespace
             float spikeLength =
                 radius * randomFloat(rng, 0.25f, 0.60f);
 
-            glm::vec3 end = start + dir * spikeLength;
+            glm::vec3 end =
+                start + dir * spikeLength;
 
             end.y += randomFloat(rng, -0.12f, 0.25f) * height;
 
@@ -561,6 +585,10 @@ namespace
             );
         }
     }
+
+    // --------------------------------------------------
+    // 4. Group of organic sea fingers
+    // --------------------------------------------------
 
     void addSeaFingers(
         MeshData& mesh,
@@ -613,6 +641,10 @@ namespace
         }
     }
 
+    // --------------------------------------------------
+    // 5. Twisting worm-like bodies
+    // --------------------------------------------------
+
     void addWorms(
         MeshData& mesh,
         const glm::vec3& base,
@@ -660,6 +692,10 @@ namespace
             );
         }
     }
+
+    // --------------------------------------------------
+    // 6. Recursive branching coral
+    // --------------------------------------------------
 
     void addCoralBranch(
         MeshData& mesh,
@@ -737,6 +773,10 @@ namespace
         std::mt19937& rng
     )
     {
+        glm::vec3 rootDirection(
+            0.0f, 1.0f, 0.0f
+        );
+
         glm::vec3 rootEnd =
             base + glm::vec3(0.0f, height * 0.35f, 0.0f);
 
@@ -778,7 +818,12 @@ namespace
         }
     }
 
-}
+} // namespace
+
+
+// ==================================================
+// Constructor
+// ==================================================
 
 Seaweed::Seaweed()
 {
@@ -809,6 +854,11 @@ Seaweed::Seaweed()
     generateSeaweed();
 }
 
+
+// ==================================================
+// Destructor
+// ==================================================
+
 Seaweed::~Seaweed()
 {
     for (GLuint texture : seaweedTextures)
@@ -817,6 +867,11 @@ Seaweed::~Seaweed()
             glDeleteTextures(1, &texture);
     }
 }
+
+
+// ==================================================
+// Load Texture
+// ==================================================
 
 bool Seaweed::loadTexture(
     const char* path,
@@ -889,6 +944,11 @@ bool Seaweed::loadTexture(
     return true;
 }
 
+
+// ==================================================
+// Generate Seaweed
+// ==================================================
+
 void Seaweed::generateSeaweed()
 {
     std::array<MeshData, SPECIES_COUNT> meshes;
@@ -896,11 +956,11 @@ void Seaweed::generateSeaweed()
     std::mt19937 rng(2026);
 
     std::uniform_real_distribution<float> xPosition(
-        -170.0f, 170.0f
+        -42.0f, 42.0f
     );
 
     std::uniform_real_distribution<float> zPosition(
-        -30.0f, 200.0f
+        -30.0f, 43.0f
     );
 
     std::uniform_real_distribution<float> angleDistribution(
@@ -936,12 +996,15 @@ void Seaweed::generateSeaweed()
         0.80f, 0.90f, 0.65f, 0.75f
     };
 
+    // --------------------------------------------------
+    // Create one organic cluster
+    // --------------------------------------------------
+
     auto addSeaweedCluster =
         [&](float x,
             float z,
             float groundY,
             float depthFactor,
-            float edgeFactor,
             bool isAbyss)
     {
         if (isInsideMarineLab(x, z, 2.2f))
@@ -949,25 +1012,18 @@ void Seaweed::generateSeaweed()
 
         int species = speciesDistribution(rng);
 
+        // Two textures for each of the six shape families.
         int shapeType = species % 6;
 
         float sizeScale = 1.0f;
 
         if (isAbyss)
         {
-            float depthScale = glm::mix(
+            sizeScale = glm::mix(
                 ABYSS_NEAR_SIZE,
                 ABYSS_DEEP_SIZE,
                 depthFactor
             );
-
-            float edgeScale = glm::mix(
-                1.0f,
-                EDGE_SIZE_MULTIPLIER,
-                edgeFactor
-            );
-
-            sizeScale = depthScale * edgeScale;
         }
 
         float height =
@@ -989,6 +1045,7 @@ void Seaweed::generateSeaweed()
 
         switch (shapeType)
         {
+            // 0 and 6: Thin branching cones.
             case 0:
             {
                 addBranchingCone(
@@ -1002,6 +1059,7 @@ void Seaweed::generateSeaweed()
                 break;
             }
 
+            // 1 and 7: Overlapping organic spheres.
             case 1:
             {
                 addSphereCluster(
@@ -1015,6 +1073,7 @@ void Seaweed::generateSeaweed()
                 break;
             }
 
+            // 2 and 8: Spiky organic balls.
             case 2:
             {
                 addSpikySphere(
@@ -1028,6 +1087,7 @@ void Seaweed::generateSeaweed()
                 break;
             }
 
+            // 3 and 9: Sea fingers and tubes.
             case 3:
             {
                 addSeaFingers(
@@ -1041,6 +1101,7 @@ void Seaweed::generateSeaweed()
                 break;
             }
 
+            // 4 and 10: Curved worm-like bodies.
             case 4:
             {
                 addWorms(
@@ -1054,6 +1115,7 @@ void Seaweed::generateSeaweed()
                 break;
             }
 
+            // 5 and 11: Branching coral.
             case 5:
             {
                 addOrganicCoral(
@@ -1068,6 +1130,11 @@ void Seaweed::generateSeaweed()
             }
         }
     };
+
+
+    // --------------------------------------------------
+    // 1. Normal terrain seaweed
+    // --------------------------------------------------
 
     for (int cluster = 0;
          cluster < NORMAL_CLUSTER_COUNT;
@@ -1090,10 +1157,14 @@ void Seaweed::generateSeaweed()
             z,
             groundY,
             0.0f,
-            0.0f,
             false
         );
     }
+
+
+    // --------------------------------------------------
+    // 2. Seaweed throughout the abyss
+    // --------------------------------------------------
 
     std::uniform_real_distribution<float> abyssZPosition(
         -445.0f, -38.0f
@@ -1188,19 +1259,6 @@ void Seaweed::generateSeaweed()
             rightLimit
         );
 
-        float distanceToWall = std::min(
-            std::abs(x - leftWall),
-            std::abs(x - rightWall)
-        );
-
-        float edgeFactor = 1.0f - glm::clamp(
-            distanceToWall / EDGE_SIZE_DISTANCE,
-            0.0f,
-            1.0f
-        );
-
-        edgeFactor = edgeFactor * edgeFactor;
-
         float groundY =
             getAbyssFloorHeight(x, z) + 0.025f;
 
@@ -1209,10 +1267,14 @@ void Seaweed::generateSeaweed()
             z,
             groundY,
             depthFactor,
-            edgeFactor,
             true
         );
     }
+
+
+    // --------------------------------------------------
+    // 3. Create one model for each texture/species
+    // --------------------------------------------------
 
     for (int i = 0; i < SPECIES_COUNT; ++i)
     {
@@ -1237,6 +1299,11 @@ void Seaweed::generateSeaweed()
         << " texture variations and 6 organic shape families."
         << std::endl;
 }
+
+
+// ==================================================
+// Draw Seaweed
+// ==================================================
 
 void Seaweed::draw(
     GLuint shaderProgram,
